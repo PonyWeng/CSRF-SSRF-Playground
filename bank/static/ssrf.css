@@ -1,0 +1,12 @@
+.request-flow{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:24px 0;color:var(--navy)}
+.brand,.ssrf-title>a{white-space:nowrap}
+.request-flow span{border-bottom:3px solid var(--teal);padding:10px 0;font-weight:650}
+.service-list code,.ssrf-result dd{overflow-wrap:anywhere;word-break:break-word}
+.service-list h3{margin-bottom:6px}.service-list p{margin-top:8px}
+.ssrf-result{margin:28px 0}.ssrf-result dl{display:grid;grid-template-columns:120px 1fr;gap:10px}
+.ssrf-log{margin:28px 0}
+.ssrf-result dt{font-weight:650}.ssrf-result dd{margin:0;min-width:0}
+.ssrf-result pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--paper);padding:20px;border-left:3px solid var(--teal)}
+details.security-explanation summary{cursor:pointer;font-size:20px;font-weight:650}
+.receipt-account strong{font-size:32px;margin:12px 0}.receipt-account{border-radius:8px}.receipt-footnote{font-size:13px;margin-top:22px}.receipt-amount{font-size:42px;color:var(--navy);margin:18px 0}.report-badge{background:#fff0dc;color:#855019}.receipt-technical{margin-top:26px;border-top:1px solid var(--line);padding-top:20px}.receipt-technical summary{cursor:pointer;color:var(--teal)}#ssrf-teaching code{overflow-wrap:anywhere;word-break:break-word}
+@media(max-width:760px){.request-flow{font-size:13px;gap:10px}.ssrf-result dl{grid-template-columns:85px 1fr}.service-list code{font-size:13px}}

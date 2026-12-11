@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-title ssrf-title"><div><p>DemoBank 數位銀行 · 交易服務</p><h1>交易憑證匯入</h1></div><a href="/bank">返回帳務總覽</a></div>
+<p>貼上收據服務的網址，由銀行伺服器透過真正的本機 HTTP 請求取得憑證。兩個後端服務分開監聽，資料從獨立 SQLite 查詢；僅支援本實驗預先登記的服務。</p>
+<div class="account-layout receipt-layout">
+<section class="panel"><h2>從網址匯入</h2><p>支援已登記的本機 HTTP 收據服務。</p>
+<form method="post" id="receipt-import"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% if transfer %}<input type="hidden" name="transfer" value="{{ transfer.id }}">{% endif %}
+<label for="target-url">交易憑證網址<input id="target-url" type="url" name="target" value="{{ target }}" required maxlength="2048" autocomplete="off"></label><button>匯入並預覽憑證</button></form>
+<p class="receipt-footnote">預覽不會發起轉帳、修改餘額或將內容存入交易。範例憑證的金額與你的交易不一定相符，請自行核對。</p></section>
+<aside class="balance receipt-account"><span>本次操作帳戶</span><strong>{{ account.username }}</strong><div class="account-number">{{ account.number }}</div><hr>
+{% if transfer %}<p>正在核對交易 #{{ transfer.id }}</p><div>{{ transfer.created_at | taipei_time }}</div><div>{{ money(transfer.amount) }} · {{ '轉出' if transfer.sender==account.id else '轉入' }}</div>{% else %}<p>可從帳務總覽的交易明細選擇「匯入憑證」，也可在本頁單獨預覽收據。</p>{% endif %}</aside></div>
+{% if result %}
+<section class="panel ssrf-result" role="status" aria-label="憑證預覽結果">
+{% if result.kind=='receipt' %}<div class="page-title"><h2>電子交易憑證</h2><span class="badge">預覽完成</span></div><p>{{ result.data.receipt_id }} · {{ result.data.issued_on }} · 虛構範例</p><div class="receipt-amount">{{ money(result.data.amount * 100) }}</div>
+<dl><dt>付款人</dt><dd>{{ result.data.payer }}</dd><dt>收款單位</dt><dd>{{ result.data.payee }}</dd><dt>用途</dt><dd>{{ result.data.purpose }}</dd><dt>交易編號</dt><dd>{{ result.data.transaction_id }}</dd></dl>
+{% elif result.kind=='report' %}<div class="page-title"><h2>{{ result.data.report_title }}</h2><span class="badge report-badge">內部營運資料 · 模擬</span></div><p>{{ result.decision }}</p>
+<dl><dt>報表編號</dt><dd>{{ result.data.report_id }}</dd><dt>分行</dt><dd>{{ result.data.branch }}</dd><dt>營業日</dt><dd>{{ result.data.business_date }}</dd><dt>交易筆數</dt><dd>{{ result.data.transaction_count }} 筆</dd><dt>交易總額</dt><dd>{{ money(result.data.total_amount * 100) }}</dd><dt>待覆核</dt><dd>{{ result.data.pending_review }} 筆</dd></dl><p>這份資料不是一般收據。網址匯入功能因為實驗模式允許了內部資源，取得了不應由一般客戶預覽的模擬內部報表。</p>
+{% else %}<h2>{{ '無法匯入：目的地不被允許' if result.status==403 else '找不到憑證' }}</h2><p>{{ result.decision }}</p>{% endif %}
+<details class="receipt-technical"><summary>查看 HTTP 請求與原始回應 · {{ result.status }}</summary><dl><dt>發起者</dt><dd>銀行伺服器</dd><dt>已發送 HTTP</dt><dd>{{ '是' if result.sent else '否' }}</dd><dt>請求編號</dt><dd>{{ result.request_id or '未發送' }}</dd><dt>目的地</dt><dd>{{ result.url }}</dd><dt>服務範圍</dt><dd>{{ result.scope }}</dd><dt>模式</dt><dd>{{ result.mode }}</dd><dt>耗時</dt><dd>{{ result.elapsed_ms }} ms</dd></dl>{% if result.body %}<pre>{{ result.body }}</pre>{% endif %}</details></section>
+{% endif %}
+<details class="panel security-explanation" id="ssrf-teaching"><summary>展開 SSRF 實驗設定與教學說明</summary>
+<label for="ssrf-mode">SSRF 模式<select id="ssrf-mode" name="mode" form="receipt-import"><option value="protected" {{ 'selected' if ssrf_mode=='protected' }}>Protected · 只允許收據資源</option><option value="vulnerable" {{ 'selected' if ssrf_mode=='vulnerable' }}>Vulnerable · 實驗允許內部報表</option></select></label><p>選擇後按上方「匯入並預覽憑證」套用。只影響本頁及你的 Session，與 CSRF 模式互相獨立。</p>
+<h3>收據 HTTP 服務</h3><code>{{ public_url }}</code><p>兩種模式都會真正連線，從收據資料表查詢並顯示付款資訊。</p><h3>模擬銀行內部 HTTP 服務</h3><code>{{ internal_url }}</code><p>Vulnerable 會實際取得虛構交易資料計算的營運摘要；Protected 先阻擋並回傳 403，不會送出這次請求。</p>
+<div class="request-flow"><span>客戶提交網址</span><b>→</b><span>銀行伺服器代為取得</span><b>→</b><span>收據或內部報表</span></div>
+<p>CSRF 利用瀏覽器發出非預期請求；SSRF 利用伺服器的存取能力。這是受限的 HTTP 教學環境：銀行後端確實連線到兩個本機服務，但兩種模式都拒絕未登記的網址，不提供任意 URL 代理，也不連到真實內網或雲端服務。</p>
+<p><code>bank/ssrf.py → preview()</code> 只把已登記的資源識別對應到固定 loopback 連線。Protected 額外禁止內部報表。每次真正的 HTTP 請求有獨立編號，並由接收服務寫入下方紀錄。</p><p>請求有逾時與回應大小限制、不跟隨重新導向、不轉送銀行 Cookie；後端服務僅監聽 127.0.0.1，且需要銀行啟動時產生的服務認證。</p></details>
+<section class="panel ssrf-log" id="service-log"><div class="page-title"><h2>後端 HTTP 請求紀錄</h2><a href="/ssrf/#service-log">重新整理紀錄</a></div><p>只顯示你本次登入身分的最近 20 筆。若請求在銀行端被阻擋，後端服務不會新增該次紀錄。也可查看 <a href="/ssrf/requests" target="_blank" rel="noopener">JSON 紀錄</a>。</p><div class="table-scroll"><table><thead><tr><th>時間（台灣）</th><th>接收服務</th><th>請求</th><th>HTTP</th><th>請求編號</th></tr></thead><tbody>{% for row in service_records %}<tr><td>{{ row.created_at | taipei_time }}</td><td>{{ row.service }}</td><td>{{ row.method }} {{ row.path }}</td><td>{{ row.status }}</td><td>{{ row.request_id }}</td></tr>{% else %}<tr><td colspan="5">尚無請求。匯入收據後，這裡會顯示真正的後端 HTTP 紀錄。</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

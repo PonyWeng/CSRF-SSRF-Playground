@@ -1,0 +1,17 @@
+.venv/
+.env
+instance/
+__pycache__/
+.pytest_cache/
+test-results/
+.github_publish.py
+.env.*
+!.env.example
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+*.log
+*.zip
+setup-credentials.json
+tools/
